@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Neon Drift 3D</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-stat">
+          <span class="label">SCORE</span>
+          <span id="score" class="value">0</span>
+        </div>
+        <div class="hud-row">
+          <div class="hud-chip">
+            <span class="label">DIST</span>
+            <span id="distance">0m</span>
+          </div>
+          <div id="combo-chip" class="hud-chip combo">
+            <span id="combo">x1</span>
+          </div>
+          <div class="hud-chip subtle">
+            <span class="label">BEST</span>
+            <span id="best">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="shields" class="shields" aria-label="Shields">
+          <span class="pip active"></span>
+          <span class="pip active"></span>
+          <span class="pip active"></span>
+        </div>
+        <div class="hud-btns">
+          <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="speedometer">
+          <span id="speed">0</span>
+          <span class="unit">KM/H</span>
+        </div>
+        <div class="boost-wrap">
+          <div class="boost-label">HYPER BOOST <span>[SHIFT]</span></div>
+          <div class="boost-track">
+            <div id="boost-fill" class="boost-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <div class="touch-controls">
+        <button id="touch-left" class="touch-btn" aria-label="Steer Left">◀</button>
+        <button id="touch-right" class="touch-btn" aria-label="Steer Right">▶</button>
+        <div class="touch-spacer"></div>
+        <button id="touch-jump" class="touch-btn action" aria-label="Jump">JUMP</button>
+        <button id="touch-boost" class="touch-btn boost" aria-label="Boost">BOOST</button>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">3D ARCADE HOVER-RACER</div>
+        <h1 class="title">NEON <span>DRIFT</span></h1>
+        <p id="overlay-sub" class="subtitle">
+          Carve through a synthwave canyon, chain energy shards, hop laser barriers, and ignite hyper boost to shatter obstacles.
+        </p>
+
+        <div id="final-stats" class="final-stats hidden">
+          <div><span class="label">SCORE</span><strong id="final-score">0</strong></div>
+          <div><span class="label">DISTANCE</span><strong id="final-dist">0m</strong></div>
+          <div><span class="label">BEST</span><strong id="final-best">0</strong></div>
+        </div>
+
+        <button id="start-btn" class="primary-btn">LAUNCH</button>
+
+        <div class="controls-grid">
+          <div><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> Steer</div>
+          <div><kbd>SPACE</kbd> / <kbd>W</kbd> Jump</div>
+          <div><kbd>SHIFT</kbd> Hyper Boost</div>
+          <div><kbd>P</kbd> Pause</div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
