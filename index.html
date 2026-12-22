@@ -3,90 +3,100 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Neon Drift 3D</title>
+    <title>REDLINE // CANYON</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
 
     <div id="hud" class="hud hidden">
-      <div class="hud-left">
-        <div class="hud-stat">
-          <span class="label">SCORE</span>
-          <span id="score" class="value">0</span>
+      <div class="sector-progress">
+        <div class="sector-meta">
+          <span id="hud-sector">SEC 01 · SALT FLATS</span>
+          <span id="hud-time">00.00s</span>
         </div>
-        <div class="hud-row">
-          <div class="hud-chip">
-            <span class="label">DIST</span>
-            <span id="distance">0m</span>
-          </div>
-          <div id="combo-chip" class="hud-chip combo">
-            <span id="combo">x1</span>
-          </div>
-          <div class="hud-chip subtle">
-            <span class="label">BEST</span>
-            <span id="best">0</span>
-          </div>
+        <div class="progress-rail">
+          <div id="progress-fill" class="progress-fill"></div>
         </div>
       </div>
 
-      <div class="hud-right">
-        <div id="shields" class="shields" aria-label="Shields">
-          <span class="pip active"></span>
-          <span class="pip active"></span>
-          <span class="pip active"></span>
+      <div class="telemetry-left">
+        <div class="tele-block">
+          <span class="k">SCORE</span>
+          <strong id="hud-score">0</strong>
         </div>
-        <div class="hud-btns">
-          <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
-          <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+        <div class="tele-row">
+          <div class="tele-mini"><span class="k">HEAT</span><strong id="hud-heat">x1</strong></div>
+          <div class="tele-mini"><span class="k">HULL</span><strong id="hud-hull">100%</strong></div>
         </div>
       </div>
 
-      <div class="hud-bottom">
-        <div class="speedometer">
-          <span id="speed">0</span>
-          <span class="unit">KM/H</span>
+      <div class="hud-actions">
+        <button id="mute-btn" class="tool-btn" title="Toggle Audio">SFX ON</button>
+        <button id="restart-btn" class="tool-btn" title="Quick Restart (R)">[R] RESET</button>
+        <button id="menu-btn" class="tool-btn" title="Sector Select">SECTORS</button>
+      </div>
+
+      <div id="callout" class="callout"></div>
+
+      <div class="telemetry-bottom">
+        <div class="speed-cluster">
+          <span id="hud-speed">000</span>
+          <small>KM/H</small>
         </div>
-        <div class="boost-wrap">
-          <div class="boost-label">HYPER BOOST <span>[SHIFT]</span></div>
-          <div class="boost-track">
-            <div id="boost-fill" class="boost-fill"></div>
+        <div class="boost-cluster">
+          <div class="boost-head">
+            <span>OVERDRIVE</span>
+            <span>[SHIFT]</span>
           </div>
+          <div class="boost-bar"><div id="boost-fill" class="boost-fill"></div></div>
         </div>
       </div>
 
-      <div id="toast" class="toast"></div>
-
-      <div class="touch-controls">
-        <button id="touch-left" class="touch-btn" aria-label="Steer Left">◀</button>
-        <button id="touch-right" class="touch-btn" aria-label="Steer Right">▶</button>
-        <div class="touch-spacer"></div>
-        <button id="touch-jump" class="touch-btn action" aria-label="Jump">JUMP</button>
-        <button id="touch-boost" class="touch-btn boost" aria-label="Boost">BOOST</button>
+      <div class="touch-pad">
+        <button id="t-left" class="t-btn">◀</button>
+        <button id="t-right" class="t-btn">▶</button>
+        <div class="t-gap"></div>
+        <button id="t-brake" class="t-btn sm">BRK</button>
+        <button id="t-jump" class="t-btn sm">JMP</button>
+        <button id="t-boost" class="t-btn hot">OVR</button>
       </div>
     </div>
 
-    <div id="overlay" class="overlay">
-      <div class="panel">
-        <div class="eyebrow">3D ARCADE HOVER-RACER</div>
-        <h1 class="title">NEON <span>DRIFT</span></h1>
-        <p id="overlay-sub" class="subtitle">
-          Carve through a synthwave canyon, chain energy shards, hop laser barriers, and ignite hyper boost to shatter obstacles.
-        </p>
-
-        <div id="final-stats" class="final-stats hidden">
-          <div><span class="label">SCORE</span><strong id="final-score">0</strong></div>
-          <div><span class="label">DISTANCE</span><strong id="final-dist">0m</strong></div>
-          <div><span class="label">BEST</span><strong id="final-best">0</strong></div>
+    <div id="menu-overlay" class="overlay">
+      <div class="menu-shell">
+        <div class="menu-header">
+          <div class="brand-line">SOLAR FLATS PROVING GROUNDS</div>
+          <h1>REDLINE <span>//</span> CANYON</h1>
+          <p id="menu-desc" class="desc">
+            Five high-speed concrete aqueducts cut through the desert mesa. Thread moving blast gates, skim walls for heat multipliers, hit launch ramps, and clear each sector before your hull breaks.
+          </p>
         </div>
 
-        <button id="start-btn" class="primary-btn">LAUNCH</button>
+        <div id="result-box" class="result-box hidden">
+          <div class="res-head">
+            <span id="res-verdict">SECTOR CLEARED</span>
+            <span id="res-medal" class="medal">GOLD</span>
+          </div>
+          <div class="res-grid">
+            <div><span class="k">TIME</span><strong id="res-time">0.00s</strong></div>
+            <div><span class="k">SCORE</span><strong id="res-score">0</strong></div>
+            <div><span class="k">NEAR MISSES</span><strong id="res-misses">0</strong></div>
+          </div>
+          <div class="res-btns">
+            <button id="next-sector-btn" class="cta-btn">NEXT SECTOR</button>
+            <button id="retry-btn" class="sec-btn">RETRY [R]</button>
+          </div>
+        </div>
 
-        <div class="controls-grid">
-          <div><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> Steer</div>
-          <div><kbd>SPACE</kbd> / <kbd>W</kbd> Jump</div>
-          <div><kbd>SHIFT</kbd> Hyper Boost</div>
-          <div><kbd>P</kbd> Pause</div>
+        <div id="sector-list" class="sector-list"></div>
+
+        <div class="key-strip">
+          <span><kbd>A</kbd><kbd>D</kbd> Steer</span>
+          <span><kbd>S</kbd> Air-Brake</span>
+          <span><kbd>SPACE</kbd> Hop</span>
+          <span><kbd>SHIFT</kbd> Overdrive</span>
+          <span><kbd>R</kbd> Instant Reset</span>
         </div>
       </div>
     </div>
