@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SECTORS, ENDLESS_SECTOR } from './levels.js';
+import { SECTORS, TUTORIAL_SECTOR, ENDLESS_SECTOR } from './levels.js';
 import { SoundEngine } from './audio.js';
 
 // ---- Constants ----
@@ -48,6 +48,9 @@ const hudHull = document.getElementById('hud-hull');
 const hudSpeed = document.getElementById('hud-speed');
 const boostFill = document.getElementById('boost-fill');
 const calloutEl = document.getElementById('callout');
+const tutBanner = document.getElementById('tut-banner');
+const tutTitle = document.getElementById('tut-title');
+const tutSub = document.getElementById('tut-sub');
 const muteBtn = document.getElementById('mute-btn');
 const restartBtn = document.getElementById('restart-btn');
 const menuBtn = document.getElementById('menu-btn');
@@ -326,6 +329,8 @@ let mode = 'menu'; // menu | playing | result
 let activeSectorIdx = 0;
 let currentSector = SECTORS[0];
 let endlessMode = false;
+let tutorialMode = false;
+let tutPromptIdx = 0;
 let eventCursor = 0;
 let nextEndlessZ = 120;
 
@@ -490,6 +495,21 @@ function spawnEvent(ev, worldZ) {
 
 function buildSectorMenu() {
   sectorList.innerHTML = '';
+
+  // Dedicated 00 // TUTORIAL button right at top!
+  const tutBtn = document.createElement('button');
+  tutBtn.className = 'sector-item';
+  tutBtn.style.borderLeftColor = '#f6ae2d';
+  tutBtn.innerHTML = `
+    <div>
+      <span class="name">${TUTORIAL_SECTOR.id} // ${TUTORIAL_SECTOR.name}</span>
+      <span class="sub">${TUTORIAL_SECTOR.subtitle}</span>
+    </div>
+    <span class="badge">${save.best['00'] ? 'DONE' : 'START'}</span>
+  `;
+  tutBtn.addEventListener('click', () => startRun(0, false, true));
+  sectorList.appendChild(tutBtn);
+
   SECTORS.forEach((sec, idx) => {
     const unlocked = idx <= save.unlocked;
     const best = save.best[sec.id];
@@ -503,14 +523,14 @@ function buildSectorMenu() {
       </div>
       <span class="badge">${unlocked ? (best ? `${best.medal} · ${best.time.toFixed(1)}s` : 'OPEN') : 'LOCKED'}</span>
     `;
-    btn.addEventListener('click', () => startRun(idx, false));
+    btn.addEventListener('click', () => startRun(idx, false, false));
     sectorList.appendChild(btn);
   });
 
-  // Endless proving loop always available for messing around!
+  // Endless proving loop always available
   const endBtn = document.createElement('button');
   endBtn.className = 'sector-item';
-  endBtn.style.borderLeftColor = '#f6ae2d';
+  endBtn.style.borderLeftColor = '#f26419';
   const eBest = save.best.endless;
   endBtn.innerHTML = `
     <div>
@@ -519,21 +539,23 @@ function buildSectorMenu() {
     </div>
     <span class="badge">${eBest ? `BEST ${eBest.score.toLocaleString()}` : 'PLAY'}</span>
   `;
-  endBtn.addEventListener('click', () => startRun(0, true));
+  endBtn.addEventListener('click', () => startRun(0, true, false));
   sectorList.appendChild(endBtn);
 }
 
-function startRun(idx, isEndless) {
+function startRun(idx, isEndless, isTutorial = false) {
   sound.ensure();
   sound.startEngine();
   clearDynamic();
   endlessMode = isEndless;
+  tutorialMode = isTutorial;
+  tutPromptIdx = 0;
   activeSectorIdx = idx;
-  currentSector = isEndless ? ENDLESS_SECTOR : SECTORS[idx];
+  currentSector = isTutorial ? TUTORIAL_SECTOR : isEndless ? ENDLESS_SECTOR : SECTORS[idx];
   applyPalette(currentSector);
 
   eventCursor = 0;
-  nextEndlessZ = 110;
+  nextEndlessZ = 95;
   px = 0;
   vx = 0;
   py = 0;
@@ -546,26 +568,35 @@ function startRun(idx, isEndless) {
   heat = 1;
   heatTimer = 0;
   nearMisses = 0;
-  boost = 50;
+  boost = isTutorial ? 20 : 25;
   boostTimer = 0;
   invuln = 0;
   shake = 0;
   mode = 'playing';
 
-  hudSector.textContent = isEndless ? '∞ · PROVING LOOP' : `SEC ${currentSector.id} · ${currentSector.name}`;
+  tutBanner.classList.toggle('hidden', !isTutorial);
+  hudSector.textContent = isTutorial ? '00 · TUTORIAL' : isEndless ? '∞ · PROVING LOOP' : `SEC ${currentSector.id} · ${currentSector.name}`;
   menuOverlay.classList.add('hidden');
   resultBox.classList.add('hidden');
   hud.classList.remove('hidden');
-  showCallout(isEndless ? 'ENDLESS LOOP' : `SECTOR ${currentSector.id}`);
+  showCallout(isTutorial ? 'TUTORIAL ACTIVE' : isEndless ? 'ENDLESS NIGHTMARE' : `SECTOR ${currentSector.id}`);
 }
 
 function finishRun(cleared) {
   mode = 'result';
+  tutBanner.classList.add('hidden');
   hud.classList.add('hidden');
   menuOverlay.classList.remove('hidden');
   resultBox.classList.remove('hidden');
 
-  if (endlessMode) {
+  if (tutorialMode) {
+    sound.finish();
+    resVerdict.textContent = 'TUTORIAL COMPLETE';
+    resMedal.textContent = 'READY';
+    save.best['00'] = { time: runTime, medal: 'DONE' };
+    persistSave();
+    nextSectorBtn.classList.remove('hidden');
+  } else if (endlessMode) {
     resVerdict.textContent = 'HULL DESTROYED';
     resMedal.textContent = `${Math.floor(distance)}M`;
     if (!save.best.endless || Math.floor(score) > save.best.endless.score) {
@@ -638,7 +669,7 @@ window.addEventListener('keydown', (e) => {
     doJump();
   }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') doBoost();
-  if (e.code === 'KeyR' && (mode === 'playing' || mode === 'result')) startRun(activeSectorIdx, endlessMode);
+  if (e.code === 'KeyR' && (mode === 'playing' || mode === 'result')) startRun(activeSectorIdx, endlessMode, tutorialMode);
 });
 window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
@@ -670,11 +701,15 @@ muteBtn.addEventListener('click', () => {
   sound.setMuted(m);
   muteBtn.textContent = m ? 'SFX OFF' : 'SFX ON';
 });
-restartBtn.addEventListener('click', () => startRun(activeSectorIdx, endlessMode));
-retryBtn.addEventListener('click', () => startRun(activeSectorIdx, endlessMode));
-nextSectorBtn.addEventListener('click', () => startRun(Math.min(SECTORS.length - 1, activeSectorIdx + 1), false));
+restartBtn.addEventListener('click', () => startRun(activeSectorIdx, endlessMode, tutorialMode));
+retryBtn.addEventListener('click', () => startRun(activeSectorIdx, endlessMode, tutorialMode));
+nextSectorBtn.addEventListener('click', () => {
+  if (tutorialMode) startRun(0, false, false);
+  else startRun(Math.min(SECTORS.length - 1, activeSectorIdx + 1), false, false);
+});
 menuBtn.addEventListener('click', () => {
   mode = 'menu';
+  tutBanner.classList.add('hidden');
   hud.classList.add('hidden');
   resultBox.classList.add('hidden');
   menuOverlay.classList.remove('hidden');
@@ -748,7 +783,16 @@ function step(dt) {
   score += curSpeed * dt * 0.85 * heat;
 
   if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
-  else boost = Math.min(100, boost + dt * 2.2);
+  else boost = Math.min(100, boost + dt * 0.9);
+
+  // Tutorial live prompt progression
+  if (tutorialMode && currentSector.prompts) {
+    while (tutPromptIdx < currentSector.prompts.length && distance >= currentSector.prompts[tutPromptIdx].z) {
+      const pr = currentSector.prompts[tutPromptIdx++];
+      tutTitle.textContent = pr.title;
+      tutSub.textContent = pr.sub;
+    }
+  }
 
   if (heatTimer > 0) {
     heatTimer -= dt;
@@ -799,18 +843,18 @@ function step(dt) {
   const lookAhead = 210;
   if (endlessMode) {
     while (nextEndlessZ < distance + lookAhead) {
-      const lanes = [-5.1, 0, 5.1];
+      const lanes = [-5.2, 0, 5.2];
       const r = Math.random();
-      if (r < 0.18) spawnEvent({ type: 'spinner', x: 0, speed: (1.5 + Math.min(2, distance / 1500)) * (Math.random() < 0.5 ? 1 : -1) }, -(nextEndlessZ - distance));
-      else if (r < 0.36) spawnEvent({ type: 'sweeper', x: 0, speed: 2.2 + Math.min(1.8, distance / 1800), phase: Math.random() * 6, w: 4.8 }, -(nextEndlessZ - distance));
-      else if (r < 0.52) spawnEvent({ type: 'low', x: 0, w: 14.8 }, -(nextEndlessZ - distance));
+      if (r < 0.22) spawnEvent({ type: 'spinner', x: 0, speed: (2.2 + Math.min(2.4, distance / 1200)) * (Math.random() < 0.5 ? 1 : -1) }, -(nextEndlessZ - distance));
+      else if (r < 0.42) spawnEvent({ type: 'sweeper', x: 0, speed: 2.6 + Math.min(2.0, distance / 1500), phase: Math.random() * 6, w: 5.4 }, -(nextEndlessZ - distance));
+      else if (r < 0.56) spawnEvent({ type: 'low', x: 0, w: 15.2 }, -(nextEndlessZ - distance));
       else {
         const order = [0, 1, 2].sort(() => Math.random() - 0.5);
-        spawnEvent({ type: Math.random() < 0.3 ? 'piston' : 'block', x: lanes[order[0]], w: 3.9, phase: Math.random() * 6 }, -(nextEndlessZ - distance));
-        if (Math.random() < 0.72) spawnEvent({ type: 'block', x: lanes[order[1]], w: 3.9 }, -(nextEndlessZ - distance));
+        spawnEvent({ type: Math.random() < 0.4 ? 'piston' : 'block', x: lanes[order[0]], w: 4.35, phase: Math.random() * 6 }, -(nextEndlessZ - distance));
+        spawnEvent({ type: 'block', x: lanes[order[1]], w: 4.35 }, -(nextEndlessZ - distance));
         spawnEvent({ type: 'cell', x: lanes[order[2]], y: 1.2 }, -(nextEndlessZ - distance));
       }
-      nextEndlessZ += Math.max(36, 48 - distance * 0.004);
+      nextEndlessZ += Math.max(26, 36 - distance * 0.004);
     }
   } else {
     while (eventCursor < currentSector.events.length && currentSector.events[eventCursor].z <= distance + lookAhead) {
@@ -838,9 +882,10 @@ function step(dt) {
 
     if (o.type === 'sweeper') {
       o.mesh.position.x = Math.sin(elapsed * o.speed + o.phase) * (ROAD_HALF - o.halfW - 0.5);
+  // Fast aggressive piston slam cycle
     } else if (o.type === 'piston') {
-      const cyc = (Math.sin(elapsed * 2.4 + o.phase) + 1) * 0.5;
-      const lift = cyc > 0.6 ? (cyc - 0.6) * 9.5 : 0;
+      const cyc = (Math.sin(elapsed * 3.8 + o.phase) + 1) * 0.5;
+      const lift = cyc > 0.72 ? (cyc - 0.72) * 14 : 0;
       o.mesh.position.y = lift;
     } else if (o.type === 'spinner') {
       o.angle += dt * o.spinSpeed;
@@ -878,7 +923,7 @@ function step(dt) {
         nearMisses += 1;
         heat = Math.min(10, heat + 1);
         heatTimer = 4.2;
-        boost = Math.min(100, boost + 12);
+        boost = Math.min(100, boost + 18);
         score += 220 * heat;
         sound.nearMiss();
         showCallout(`NEAR MISS x${heat}`);
@@ -896,16 +941,26 @@ function step(dt) {
         showCallout('SMASHED +400', '#f26419');
         continue;
       } else if (invuln <= 0) {
-        hull = Math.max(0, hull - (o.type === 'low' ? 24 : 34));
-        heat = 1;
-        invuln = 1.25;
-        shake = 0.85;
-        sound.hit(true);
-        spawnSparks(new THREE.Vector3(px, 0.9, 0), 0xff5a26, 26, 16);
-        showCallout(`HULL ${hull}%`, '#ff5a26');
-        if (hull <= 0) {
-          finishRun(false);
-          return;
+        if (tutorialMode) {
+          hull = Math.max(25, hull - 15);
+          invuln = 0.8;
+          shake = 0.5;
+          sound.hit(false);
+          spawnSparks(new THREE.Vector3(px, 0.9, 0), 0xffae42, 16, 12);
+          showCallout('WATCH THE PROMPT!', '#f6ae2d');
+        } else {
+          // Punishing real runs: 2 solid hits (or 3 low rail hits) = WRECKED!
+          hull = Math.max(0, hull - (o.type === 'low' ? 35 : 50));
+          heat = 1;
+          invuln = 0.55;
+          shake = 0.9;
+          sound.hit(true);
+          spawnSparks(new THREE.Vector3(px, 0.9, 0), 0xff5a26, 28, 17);
+          showCallout(`HULL ${hull}%`, '#ff5a26');
+          if (hull <= 0) {
+            finishRun(false);
+            return;
+          }
         }
       }
     }
@@ -935,7 +990,7 @@ function step(dt) {
       continue;
     }
     if (p.kind === 'pad' && dx < 2.2 && dz < 3.1 && py < 0.6) {
-      boost = Math.min(100, boost + 38);
+      boost = Math.min(100, boost + 48);
       score += 200 * heat;
       sound.boost();
       showCallout('CHARGE +', '#f6ae2d');
